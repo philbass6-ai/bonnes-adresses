@@ -118,7 +118,7 @@ body.online .local-only,body:not(.online) .online-only,body.membre .non-membre,b
     <button data-a="invcode" class="online-only non-membre">🎟 Entrer le code d'invitation</button>
     <button data-a="invite" class="online-only membre-only">📨 Inviter un ami</button>
     <button data-a="admin" class="online-only">🔑 Mode administrateur</button>
-    <div class="ver">Bonnes adresses – v2.3</div>
+    <div class="ver">Bonnes adresses – v2.4</div>
   </div>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
 </header>
@@ -188,7 +188,7 @@ body.online .local-only,body:not(.online) .online-only,body.membre .non-membre,b
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const VERSION='2.3';
+const VERSION='2.4';
 // Adresse du programme Google Sheets (liste commune). Vide = chaque appareil garde sa propre liste.
 const API='https://script.google.com/macros/s/AKfycbx6agfLMbIy6GMCNlG3CMu-TeOZWmPJ69aHbmTGc_DfgVtH_Gti4-xUv4Bq1AGSavyg/exec';
 const ONLINE=!!API;
@@ -229,7 +229,7 @@ async function api(action,data){
 async function loadRemote(quiet){
   if(!ONLINE)return;
   try{
-    const r=await fetch(API+'?action=list&me='+encodeURIComponent(ME)+'&admin='+encodeURIComponent(adminCode())+'&invit='+encodeURIComponent(invitCode()));
+    const r=await fetch(API+'?action=list&t='+Date.now()+'&me='+encodeURIComponent(ME)+'&admin='+encodeURIComponent(adminCode())+'&invit='+encodeURIComponent(invitCode()),{cache:'no-store'});
     const j=await r.json();if(!j.ok)throw new Error(j.err);
     ITEMS=j.items;ADMIN=!!j.admin;MEMBRE=!!j.membre;setMembre();
     try{localStorage.setItem('ba-cache',JSON.stringify(ITEMS))}catch(e){}
