@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bonnes adresses</title>
+<meta name="theme-color" content="#111013">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f2ed,#111013);--card:light-dark(#fff,#1c1b20);--ink:light-dark(#16141a,#f0ede8);--mute:light-dark(#625c66,#a39dab);--line:light-dark(#e1dbd3,#2e2c33);--acc:#c8231b;--acc2:light-dark(#b81f18,#ff6a5e);--resto:#c8231b;--hotel:#2563c9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--line);position:relative;z-index:1001}
+header h1{font:700 21px Oswald,sans-serif;letter-spacing:.5px;margin:0;text-transform:uppercase;white-space:nowrap}
+header h1 span{color:var(--acc2)}
+.grow{flex:1}
+.ib{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+.ib:hover{border-color:var(--mute)}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.primary:hover{filter:brightness(1.1)}
+main{position:absolute;top:var(--hh,56px);bottom:0;left:0;right:0;display:flex}
+#side{width:360px;display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line);min-height:0}
+#map{flex:1;background:#ddd}
+.filters{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.filters input,.filters select,.f input,.f select,.f textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:99px;padding:4px 12px;cursor:pointer;background:var(--bg);font-size:13.5px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.count{font-size:12.5px;color:var(--mute)}
+#list{overflow:auto;flex:1;min-height:0}
+.it{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.it:hover,.it.sel{background:var(--bg)}
+.dot{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px}
+.it b{display:block;font-weight:600}
+.it small{color:var(--mute);display:block}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-left:4px;vertical-align:1px}
+.pin{width:34px;height:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink);border-radius:14px}
+.leaflet-popup-tip{background:var(--card)}
+.leaflet-popup-content{margin:14px 16px;min-width:230px;font:14px/1.4 Inter,sans-serif}
+.pp h3{margin:0 0 2px;font:600 17px Oswald,sans-serif;letter-spacing:.3px;text-transform:uppercase}
+.pp .cat{font-size:11.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase}
+.pp table{border-collapse:collapse;margin:8px 0;width:100%}
+.pp td{padding:3px 0;vertical-align:top}
+.pp td:first-child{color:var(--mute);padding-right:10px;white-space:nowrap;font-size:12.5px}
+.pp a{color:var(--acc2)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts button,.acts a{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 9px;cursor:pointer;font-size:13px;text-decoration:none;color:var(--ink)!important}
+.acts .del{color:var(--acc2)!important}
+dialog{border:none;border-radius:16px;background:var(--card);color:var(--ink);padding:0;width:min(520px,94vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dh{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font:600 19px Oswald,sans-serif;text-transform:uppercase;flex:1}
+.db{padding:14px 18px;overflow:auto;max-height:calc(92vh - 130px)}
+.df{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute)}
+.f .full{grid-column:1/-1}
+.f label>*{color:var(--ink);font-size:15px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);cursor:pointer}
+.seg button.on{color:#fff;border-color:transparent}
+.posbox{border:1px dashed var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.posbtns{display:flex;flex-wrap:wrap;gap:6px}
+.sug{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.sug div{padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13.5px}
+.sug div:last-child{border-bottom:none}
+.sug div:hover{background:var(--bg)}
+.ok{color:#1d8a4a;font-size:13px}
+.err{color:var(--acc2);font-size:13px}
+#banner{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:1000;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:99px;display:none;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:14px}
+#banner button{background:transparent;border:1px solid currentColor;border-radius:99px;padding:3px 10px;cursor:pointer;color:inherit}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;z-index:3000;opacity:0;transition:.25s;pointer-events:none}
+#toast.show{opacity:1}
+.menu{position:absolute;right:12px;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;flex-direction:column;min-width:250px;overflow:hidden}
+.menu.open{display:flex}
+.menu button{border:none;background:none;text-align:left;padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+.menu button:hover{background:var(--bg)}
+.menu .ver{padding:8px 14px;font-size:12px;color:var(--mute)}
+#toggleList{display:none}
+.leaflet-control-layers{background:var(--card);color:var(--ink)}
+@media (max-width:760px){
+  header{gap:6px;padding-left:10px;padding-right:10px}
+  header h1{font-size:16px}
+  header .ib{padding:7px 9px}
+  #toggleList{display:inline-block}
+  .hide-m{display:none}
+  #side{position:absolute;left:0;right:0;bottom:0;top:auto;width:auto;height:55%;z-index:1000;border-right:none;border-top:1px solid var(--line);border-radius:16px 16px 0 0;transform:translateY(100%);transition:transform .25s;box-shadow:0 -8px 24px rgba(0,0,0,.25)}
+  #side.open{transform:none}
+  .f{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bonnes <span>adresses</span></h1>
+  <div class="grow"></div>
+  <button class="ib" id="toggleList">☰ Liste</button>
+  <button class="ib" id="btnLocate" title="Me localiser">◎<span class="hide-m"> Autour de moi</span></button>
+  <button class="ib primary" id="btnAdd">＋<span class="hide-m"> Nouvelle fiche</span></button>
+  <button class="ib" id="btnInstall" title="Installer l'appli" hidden>📲<span class="hide-m"> Installer</span></button>
+  <button class="ib" id="btnMenu" title="Plus">⋮</button>
+  <div class="menu" id="menu">
+    <button data-a="install">📲 Installer sur l'écran d'accueil</button>
+    <button data-a="csv">⬇ Exporter en tableau (Excel)</button>
+    <button data-a="json">💾 Sauvegarder mes fiches (fichier)</button>
+    <button data-a="import">📂 Importer des fiches (fichier)</button>
+    <button data-a="reset">↺ Revenir à la liste d'origine</button>
+    <div class="ver">Bonnes adresses – v1.1</div>
+  </div>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</header>
+<main>
+  <aside id="side">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Rechercher : nom, ville, spécialité…">
+      <div class="chips" id="chips">
+        <span class="chip on" data-c="">Tout</span>
+        <span class="chip" data-c="RESTAURANT">🍽 Restaurants</span>
+        <span class="chip" data-c="HOTEL">🛏 Hôtels</span>
+        <span class="chip" data-c="MINE">★ Mes fiches</span>
+      </div>
+      <select id="par"><option value="">Conseillé par : tout le monde</option></select>
+      <div class="count" id="count"></div>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <div id="map"></div>
+  <div id="banner"><span>Touchez la carte pour placer l'adresse</span><button id="cancelPick">Annuler</button></div>
+</main>
+
+<dialog id="dlg">
+  <div class="dh"><h2 id="dlgTitle">Nouvelle fiche</h2><button class="ib" data-close>✕</button></div>
+  <div class="db">
+    <div class="f">
+      <div class="full seg" id="catSeg">
+        <button type="button" data-c="RESTAURANT">🍽 Restaurant</button>
+        <button type="button" data-c="HOTEL">🛏 Hôtel</button>
+      </div>
+      <label class="full">Nom *<input id="fNom" autocomplete="off"></label>
+      <label>Ville *<input id="fVille" autocomplete="off"></label>
+      <label>Téléphone<input id="fTel" type="tel" autocomplete="off"></label>
+      <label class="full">Spécialité / type<input id="fSpec" autocomplete="off" placeholder="ex : cuisine savoyarde, hôtel 3 étoiles…"></label>
+      <label class="full">Conseillé par<input id="fPar" list="parList" autocomplete="off"></label>
+      <datalist id="parList"></datalist>
+      <label class="full">Remarque<textarea id="fNote" rows="2" placeholder="ex : réserver le week-end, parking derrière…"></textarea></label>
+      <div class="full posbox">
+        <div style="font-size:12.5px;color:var(--mute)">Emplacement *</div>
+        <input id="fAdr" placeholder="Chercher une adresse (ex : 12 rue de la Paix Lyon)" autocomplete="off" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)">
+        <div class="sug" id="sug" hidden></div>
+        <div class="posbtns">
+          <button type="button" class="ib" id="pickMap">📍 Placer sur la carte</button>
+          <button type="button" class="ib" id="pickMe">◎ Ma position</button>
+        </div>
+        <input id="fGps" placeholder="ou coller les coordonnées GPS : 45.75, 4.85" autocomplete="off" style="padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)">
+        <div id="posInfo" class="count"></div>
+      </div>
+    </div>
+  </div>
+  <div class="df"><button class="ib" data-close>Annuler</button><button class="ib primary" id="save">Enregistrer</button></div>
+</dialog>
+
+<dialog id="dlgImp">
+  <div class="dh"><h2>Fiche reçue</h2><button class="ib" data-close>✕</button></div>
+  <div class="db" id="impBody"></div>
+  <div class="df"><button class="ib" data-close>Non merci</button><button class="ib primary" id="impOk">Ajouter à mes adresses</button></div>
+</dialog>
+
+<dialog id="dlgInst">
+  <div class="dh"><h2>Installer l'appli</h2><button class="ib" data-close>✕</button></div>
+  <div class="db" id="instBody"></div>
+  <div class="df"><button class="ib primary" data-close>Compris</button></div>
+</dialog>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const VERSION='1.1';
+const BASE=[{"id": "b01", "cat": "RESTAURANT", "ville": "MONPELLIER", "nom": "FILIKA", "tel": "09 85 07 29 12", "spec": "CUISINE GRECO TURQUE", "par": "GERALD", "lat": 43.605682, "lon": 3.874878}, {"id": "b02", "cat": "RESTAURANT", "ville": "MONTLUCON", "nom": "IGUANE", "tel": "04 70 07 34 64", "spec": "TEX MEX", "par": "GERALD", "lat": 46.340197, "lon": 2.604972}, {"id": "b03", "cat": "RESTAURANT", "ville": "AIGUES MORTES", "nom": "LE BISTROT DES PECHEURS", "tel": "04 66 88 24 31", "spec": "POISSON FRUITS DE MER", "par": "DOMINIQUE", "lat": 43.570889, "lon": 4.19252}, {"id": "b04", "cat": "RESTAURANT", "ville": "NIMES", "nom": "Bar Tabacs des Fleurs", "tel": "04 66 67 39 16", "spec": "BRASSERIE", "par": "PHILIPPE", "lat": 43.832633, "lon": 4.365707}, {"id": "b05", "cat": "RESTAURANT", "ville": "LYON", "nom": "LE COQ ET LA MULE", "tel": "09 52 78 36 51", "spec": "RESTAURANT ESPAGNOL", "par": "PHILIPPE", "lat": 45.75676, "lon": 4.867007}, {"id": "b06", "cat": "RESTAURANT", "ville": "GRENOBLE", "nom": "Restaurant Tchoutchoura", "tel": "04 38 86 28 60", "spec": "spécialités bulgares et des Balkans", "par": "JEREMIE", "lat": 45.188578, "lon": 5.718171}, {"id": "b07", "cat": "RESTAURANT", "ville": "VALENCE", "nom": "Chez Gayane", "tel": "06 64 09 63 66", "spec": "RESTAURANT ARMENIEN", "par": "JEREMIE", "lat": 44.922094, "lon": 4.89082}, {"id": "b08", "cat": "RESTAURANT", "ville": "VALENCE", "nom": "Restaurant Le Cèdre", "tel": "04 75 56 57 76", "spec": "Restaurant libanais", "par": "JEREMIE", "lat": 44.935128, "lon": 4.893482}, {"id": "b09", "cat": "RESTAURANT", "ville": "VIENNE", "nom": "Le plateau de mezzé", "tel": "07 69 14 33 65", "spec": "Restaurant libanais", "par": "JEREMIE", "lat": 45.52721, "lon": 4.874764}, {"id": "b10", "cat": "RESTAURANT", "ville": "CLERMONT FERRAND", "nom": "La Tente Berbère", "tel": "04 73 90 42 42", "spec": "Restaurant marocain", "par": "JEREMIE", "lat": 45.781915, "lon": 3.095025}, {"id": "b11", "cat": "RESTAURANT", "ville": "BESANCON", "nom": "La Petite Adresse", "tel": "03 81 82 35 09", "spec": "Restaurant français", "par": "JEREMIE", "lat": 47.238983, "lon": 6.020098}, {"id": "b12", "cat": "RESTAURANT", "ville": "AVIGNON", "nom": "Le Vintage", "tel": "04 86 65 48 54", "spec": "Cuisine française moderne", "par": "JEREMIE", "lat": 43.947933, "lon": 4.806638}, {"id": "b13", "cat": "RESTAURANT", "ville": "MARSEILLE", "nom": "Ashourya", "tel": "04 91 07 41 91", "spec": "Restaurant syrien", "par": "JEREMIE", "lat": 43.301678, "lon": 5.387503}, {"id": "b14", "cat": "RESTAURANT", "ville": "MARSEILLE", "nom": "Le Petit Pondichery", "tel": "04 91 08 25 37", "spec": "Restaurant Indien", "par": "JEREMIE", "lat": 43.303043, "lon": 5.39599}, {"id": "b15", "cat": "RESTAURANT", "ville": "MARSEILLE", "nom": "La Marche à Suivre", "tel": "04 91 48 16 44", "spec": "viande", "par": "JEREMIE", "lat": 43.295198, "lon": 5.383861}, {"id": "b16", "cat": "RESTAURANT", "ville": "NICE", "nom": "Le Tchitchou", "tel": "09 83 32 15 30", "spec": "", "par": "JEREMIE", "lat": 43.701649, "lon": 7.26285}, {"id": "b17", "cat": "RESTAURANT", "ville": "LYON", "nom": "Chez Micheline", "tel": "04 78 92 82 87", "spec": "BRASSERIE", "par": "JEREMIE", "lat": 45.750522, "lon": 4.828671}, {"id": "b18", "cat": "RESTAURANT", "ville": "Aix-les-Bains", "nom": "Restaurant Le Rouet", "tel": "04 79 61 00 87", "spec": "CUISINE SAVOYARDE", "par": "JEREMIE", "lat": 45.686995, "lon": 5.910047}, {"id": "b19", "cat": "RESTAURANT", "ville": "DIJON", "nom": "MY THAI", "tel": "03 45 08 10 26", "spec": "Restaurant thaï", "par": "JEREMIE", "lat": 47.323577, "lon": 5.030685}, {"id": "b20", "cat": "RESTAURANT", "ville": "Saint-Étienne", "nom": "Taverne de Maître Kanter", "tel": "", "spec": "plats alsaciens", "par": "", "lat": 45.442797, "lon": 4.398628}, {"id": "b21", "cat": "RESTAURANT", "ville": "Saint-Étienne", "nom": "la loco", "tel": "04 77 38 67 54", "spec": "menu traditionnel à base de produits du terroir", "par": "JEREMIE", "lat": 45.442403, "lon": 4.398506}, {"id": "b22", "cat": "RESTAURANT", "ville": "CHAMOUSSET", "nom": "LA TABLE D'AURÉ", "tel": "04 79 36 42 06", "spec": "GASTRONOMIQUE", "par": "JEAN MARC", "lat": 45.557224, "lon": 6.206094}, {"id": "b23", "cat": "RESTAURANT", "ville": "Neussargues en Pinatelle", "nom": "Chez Betty", "tel": "04 71 20 52 05", "spec": "traditionel", "par": "LAURENT ET ERIC", "lat": 45.126275, "lon": 2.974908}, {"id": "b24", "cat": "RESTAURANT", "ville": "CANNES", "nom": "Côté Jardin by Christophe Ferré", "tel": "04 93 38 60 28", "spec": "Plats de brasserie d'inspiration méditerranéenne", "par": "JEREMIE", "lat": 43.557029, "lon": 7.014725}, {"id": "b25", "cat": "RESTAURANT", "ville": "LYON", "nom": "LE 12/14", "tel": "04 72 34 10 30", "spec": "Plats variés", "par": "", "lat": 45.758192, "lon": 4.865052}, {"id": "b26", "cat": "RESTAURANT", "ville": "SAILLAGOUSE", "nom": "CHEZ PLANES", "tel": "04 68 04 72 08", "spec": "cuisine raffinée aux influences Catalanes", "par": "MICHEL", "lat": 42.460034, "lon": 2.038871}, {"id": "b27", "cat": "RESTAURANT", "ville": "AURILLAC", "nom": "CHEZ NONO", "tel": "04 71 62 58 55", "spec": "BRASSERIE", "par": "DOMINIQUE", "lat": 44.928291, "lon": 2.445551}, {"id": "b28", "cat": "RESTAURANT", "ville": "MONTPELLIER", "nom": "GAZETTE CAFE", "tel": "04 67 59 07 59", "spec": "BRASSERIE", "par": "DOMINIQUE", "lat": 43.607251, "lon": 3.877696}, {"id": "b29", "cat": "RESTAURANT", "ville": "MONTCHANIN", "nom": "LE P0ASSE TEMPS", "tel": "03 85 67 89 78", "spec": "PIZZERIA", "par": "JEAN MARC", "lat": 46.737721, "lon": 4.477383}, {"id": "b30", "cat": "RESTAURANT", "ville": "BEZIER", "nom": "JPETTO", "tel": "04 67 93 33 10", "spec": "PIZZERIA", "par": "JEAN LUC", "lat": 43.336614, "lon": 3.219968}, {"id": "b31", "cat": "RESTAURANT", "ville": "DIJON", "nom": "L EPICERIE", "tel": "03 80 30 70 69", "spec": "VIANDE", "par": "FABRICE", "lat": 47.319017, "lon": 5.035606}, {"id": "b32", "cat": "RESTAURANT", "ville": "PERRIGNY SUR LOIRE", "nom": "LES BONS VIVANTS", "tel": "03 85 84 97 27", "spec": "Spécialités traditionnelles françaises", "par": "JEAN MARC", "lat": 46.538881, "lon": 3.837535}, {"id": "b33", "cat": "RESTAURANT", "ville": "PERPIGNAN", "nom": "LE TIRE BOUCHON", "tel": "04 68 34 31 91", "spec": "CASSOULET", "par": "GERALD", "lat": 42.69672, "lon": 2.881973}, {"id": "b34", "cat": "RESTAURANT", "ville": "GRENOBLE", "nom": "LA TABLE DE GORDES", "tel": "04 80 38 18 85", "spec": "Cuisine moderne aux ingrédients locaux", "par": "PATRICK", "lat": 45.192019, "lon": 5.727554}, {"id": "b35", "cat": "RESTAURANT", "ville": "NARBONNE", "nom": "EN FACE", "tel": "04 68 75 16 17", "spec": "tradItionel", "par": "ARNAUD", "lat": 43.182663, "lon": 3.005781}, {"id": "b36", "cat": "RESTAURANT", "ville": "CHAMBERY", "nom": "LE SAVOYARD", "tel": "04 79 33 36 55", "spec": "Cuisine Savoyarde", "par": "PATRICK", "lat": 45.56319, "lon": 5.921224}, {"id": "b37", "cat": "RESTAURANT", "ville": "VILLEFRANCHE DE CONFLENT", "nom": "LE RELAIS DE VILLEFRANCHE", "tel": "04 68 96 31 63", "spec": "PRESENTER PASS CARMILLON", "par": "PEV", "lat": 42.587196, "lon": 2.366994}, {"id": "b38", "cat": "RESTAURANT", "ville": "Bellefontaine", "nom": "la Chaumiere", "tel": "", "spec": "Jurassien", "par": "Dominique", "lat": 46.557996, "lon": 6.064831}];
+const KEY='bonnes-adresses-data';
+const COL={RESTAURANT:'var(--resto)',HOTEL:'var(--hotel)'};
+const HEX={RESTAURANT:'#c8231b',HOTEL:'#2563c9'};
+const ICO={RESTAURANT:'🍽',HOTEL:'🛏'};
+const LIB={RESTAURANT:'Restaurant',HOTEL:'Hôtel'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400)}
+
+/* ---------- données : liste d'origine + modifications locales ---------- */
+let S={edits:{},deleted:[]};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.edits)S=x}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Impossible d'enregistrer sur cet appareil")}}
+function all(){
+  const out=[];const seen=new Set();
+  for(const b of BASE){if(S.deleted.includes(b.id))continue;out.push(S.edits[b.id]||b);seen.add(b.id)}
+  for(const id in S.edits){if(!seen.has(id)&&!S.deleted.includes(id))out.push(S.edits[id])}
+  return out;
+}
+const isMine=a=>!!S.edits[a.id];
+const byId=id=>all().find(a=>a.id===id);
+function fmtTel(t){const d=String(t||'').replace(/\D/g,'');if(d.length===10)return d.replace(/(\d\d)(?=\d)/g,'$1 ');return String(t||'').trim()}
+function titre(s){s=String(s||'');return s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s'’\-\/])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):s}
+
+/* ---------- carte IGN ---------- */
+const wmts=(layer,fmt)=>`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${fmt}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
+const att='&copy; <a href="https://www.ign.fr" target="_blank">IGN</a> – Géoplateforme';
+const plan=L.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png'),{maxZoom:19,attribution:att});
+const ortho=L.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg'),{maxZoom:19,attribution:att});
+const map=L.map('map',{zoomControl:true}).setView([45.2,4.6],6);
+plan.addTo(map);
+L.control.layers({'Plan IGN':plan,'Photos aériennes':ortho},null,{position:'topright'}).addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+const markers={};
+function pinIcon(cat){
+  const c=HEX[cat]||'#666';
+  return L.divIcon({className:'',iconSize:[34,44],iconAnchor:[17,42],popupAnchor:[0,-38],
+    html:`<svg class="pin" viewBox="0 0 34 44"><path d="M17 1C8.2 1 1 8 1 16.6 1 28.4 17 43 17 43s16-14.6 16-26.4C33 8 25.8 1 17 1z" fill="${c}" stroke="#fff" stroke-width="2"/><text x="17" y="22" text-anchor="middle" font-size="15">${ICO[cat]||'•'}</text></svg>`})
+}
+function popupHtml(a){
+  const tel=fmtTel(a.tel);
+  const rows=[
+    ['Ville',esc(titre(a.ville))],
+    a.spec?['Spécialité',esc(a.spec)]:null,
+    tel?['Téléphone',`<a href="tel:${tel.replace(/\s/g,'')}">${esc(tel)}</a>`]:null,
+    a.par?['Conseillé par',esc(titre(a.par))]:null,
+    a.note?['Remarque',esc(a.note)]:null,
+    ['GPS',`${a.lat.toFixed(5)}, ${a.lon.toFixed(5)}`]
+  ].filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  return `<div class="pp"><div class="cat" style="color:${HEX[a.cat]}">${ICO[a.cat]||''} ${LIB[a.cat]||esc(a.cat)}${isMine(a)?' · ★ ma fiche':''}</div>
+  <h3>${esc(a.nom)}</h3><table>${rows}</table>
+  <div class="acts">
+   ${tel?`<a href="tel:${tel.replace(/\s/g,'')}">📞 Appeler</a>`:''}
+   <a href="https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lon}" target="_blank" rel="noopener">🧭 Itinéraire</a>
+   <a href="https://waze.com/ul?ll=${a.lat},${a.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a>
+   <button onclick="shareFiche('${a.id}')">↗ Partager</button>
+   <button onclick="openForm('${a.id}')">✎ Modifier</button>
+   <button class="del" onclick="delFiche('${a.id}')">🗑 Supprimer</button>
+  </div></div>`;
+}
+
+/* ---------- filtres + liste ---------- */
+let F={q:'',c:'',par:''};let me=null;let selId=null;
+function dist(a){if(!me)return null;return map.distance([me.lat,me.lng],[a.lat,a.lon])/1000}
+function filtered(){
+  const q=norm(F.q);
+  let r=all().filter(a=>{
+    if(F.c==='MINE'){if(!isMine(a))return false}else if(F.c&&a.cat!==F.c)return false;
+    if(F.par&&norm(a.par)!==norm(F.par))return false;
+    if(q&&!norm([a.nom,a.ville,a.spec,a.par,a.note].join(' ')).includes(q))return false;
+    return true});
+  if(me)r.sort((x,y)=>dist(x)-dist(y));
+  else r.sort((x,y)=>norm(x.ville).localeCompare(norm(y.ville))||norm(x.nom).localeCompare(norm(y.nom)));
+  return r;
+}
+function refreshPar(){
+  const set=[...new Set(all().map(a=>titre(a.par)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  const sel=$('#par');const cur=sel.value;
+  sel.innerHTML='<option value="">Conseillé par : tout le monde</option>'+set.map(p=>`<option>${esc(p)}</option>`).join('');
+  sel.value=set.includes(cur)?cur:'';F.par=sel.value;
+  $('#parList').innerHTML=set.map(p=>`<option value="${esc(p)}">`).join('');
+}
+function render(fit){
+  const r=filtered();
+  layer.clearLayers();for(const k in markers)delete markers[k];
+  for(const a of r){
+    const m=L.marker([a.lat,a.lon],{icon:pinIcon(a.cat),title:a.nom}).bindPopup(()=>popupHtml(a),{maxWidth:320});
+    m.on('popupopen',()=>select(a.id,false));
+    m.addTo(layer);markers[a.id]=m;
+  }
+  $('#count').textContent=`${r.length} adresse${r.length>1?'s':''}${me?' · triées par distance':''}`;
+  $('#list').innerHTML=r.map(a=>{const d=dist(a);return `<div class="it${a.id===selId?' sel':''}" data-id="${a.id}">
+    <div class="dot" style="background:${COL[a.cat]||'#666'}">${ICO[a.cat]||'•'}</div>
+    <div><b>${esc(a.nom)}${isMine(a)?'<span class="tag">★ ma fiche</span>':''}</b>
+    <small>${esc(titre(a.ville))}${d!=null?` · ${d<10?d.toFixed(1):Math.round(d)} km`:''}</small>
+    ${a.spec?`<small>${esc(a.spec)}</small>`:''}</div></div>`}).join('')||'<div class="it"><small>Aucune adresse ne correspond.</small></div>';
+  if(fit&&r.length)map.fitBounds(L.latLngBounds(r.map(a=>[a.lat,a.lon])),{padding:[40,40],maxZoom:14});
+}
+function select(id,fly){
+  selId=id;document.querySelectorAll('.it').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
+  if(fly){const a=byId(id);if(!a)return;map.flyTo([a.lat,a.lon],Math.max(map.getZoom(),15),{duration:.6});
+    setTimeout(()=>markers[id]&&markers[id].openPopup(),650);
+    if(matchMedia('(max-width:760px)').matches)$('#side').classList.remove('open')}
+}
+$('#list').addEventListener('click',e=>{const it=e.target.closest('.it[data-id]');if(it)select(it.dataset.id,true)});
+$('#q').addEventListener('input',e=>{F.q=e.target.value;render()});
+$('#par').addEventListener('change',e=>{F.par=e.target.value;render(true)});
+$('#chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;
+  document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));F.c=c.dataset.c;render(true)});
+$('#toggleList').onclick=()=>$('#side').classList.toggle('open');
+
+/* ---------- localisation ---------- */
+let meMarker=null;
+function locate(cb){
+  if(!navigator.geolocation){toast("Localisation non disponible");return}
+  toast('Recherche de votre position…');
+  navigator.geolocation.getCurrentPosition(p=>{
+    me={lat:p.coords.latitude,lng:p.coords.longitude};
+    if(meMarker)meMarker.remove();
+    meMarker=L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#2563c9',fillOpacity:1}).addTo(map).bindTooltip('Vous êtes ici');
+    cb&&cb(me);
+  },()=>toast("Position refusée ou introuvable"),{enableHighAccuracy:true,timeout:12000});
+}
+$('#btnLocate').onclick=()=>locate(()=>{render();map.setView([me.lat,me.lng],11)});
+
+/* ---------- formulaire fiche ---------- */
+const dlg=$('#dlg');let editId=null,fCat='RESTAURANT',fPos=null,pickMarker=null;
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+function setCat(c){fCat=c;document.querySelectorAll('#catSeg button').forEach(b=>{const on=b.dataset.c===c;b.classList.toggle('on',on);b.style.background=on?HEX[c]:''})}
+$('#catSeg').onclick=e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)};
+function setPos(lat,lon,src){
+  fPos={lat:+lat,lon:+lon};
+  $('#posInfo').innerHTML=`<span class="ok">✔ Emplacement choisi${src?' ('+esc(src)+')':''} : ${fPos.lat.toFixed(5)}, ${fPos.lon.toFixed(5)}</span>`;
+  if(pickMarker)pickMarker.remove();
+  pickMarker=L.marker([fPos.lat,fPos.lon],{icon:pinIcon(fCat),opacity:.75}).addTo(map);
+}
+window.openForm=function(id){
+  map.closePopup();editId=id||null;const a=id?byId(id):null;
+  $('#dlgTitle').textContent=a?'Modifier la fiche':'Nouvelle fiche';
+  setCat(a?a.cat:(F.c==='HOTEL'?'HOTEL':'RESTAURANT'));
+  $('#fNom').value=a?a.nom:'';$('#fVille').value=a?titre(a.ville):'';$('#fTel').value=a?fmtTel(a.tel):'';
+  $('#fSpec').value=a?a.spec||'':'';$('#fPar').value=a?titre(a.par):'';$('#fNote').value=a?a.note||'':'';
+  $('#fAdr').value='';$('#fGps').value='';$('#sug').hidden=true;$('#posInfo').textContent='';
+  fPos=null;if(pickMarker){pickMarker.remove();pickMarker=null}
+  if(a)setPos(a.lat,a.lon,'actuel');
+  dlg.showModal();
+};
+$('#btnAdd').onclick=()=>openForm();
+$('#save').onclick=()=>{
+  const nom=$('#fNom').value.trim(),ville=$('#fVille').value.trim();
+  if(!nom||!ville){toast('Le nom et la ville sont obligatoires');return}
+  if(!fPos){toast("Indiquez l'emplacement (adresse, carte ou GPS)");return}
+  const id=editId||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  S.edits[id]={id,cat:fCat,nom,ville,tel:fmtTel($('#fTel').value),spec:$('#fSpec').value.trim(),par:$('#fPar').value.trim(),note:$('#fNote').value.trim(),lat:+fPos.lat.toFixed(6),lon:+fPos.lon.toFixed(6),maj:new Date().toISOString()};
+  persist();dlg.close();if(pickMarker){pickMarker.remove();pickMarker=null}
+  refreshPar();render();select(id,true);toast(editId?'Fiche modifiée':'Fiche ajoutée');
+};
+dlg.addEventListener('close',()=>{if(!picking&&pickMarker){pickMarker.remove();pickMarker=null}});
+/* coordonnées collées */
+$('#fGps').addEventListener('input',e=>{const m=e.target.value.match(/(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)/);
+  if(m){const la=+m[1].replace(',','.'),lo=+m[2].replace(',','.');if(Math.abs(la)<=90&&Math.abs(lo)<=180)setPos(la,lo,'GPS')}});
+/* ma position */
+$('#pickMe').onclick=()=>locate(p=>setPos(p.lat,p.lng,'ma position'));
+/* placer sur la carte */
+let picking=false;
+$('#pickMap').onclick=()=>{picking=true;dlg.close();$('#banner').style.display='flex';map.getContainer().style.cursor='crosshair';if(fPos)map.setView([fPos.lat,fPos.lon],16)};
+function endPick(){picking=false;$('#banner').style.display='none';map.getContainer().style.cursor='';dlg.showModal()}
+$('#cancelPick').onclick=endPick;
+map.on('click',e=>{if(!picking)return;setPos(e.latlng.lat,e.latlng.lng,'carte');endPick()});
+/* recherche d'adresse IGN */
+let adrT=null;
+$('#fAdr').addEventListener('input',e=>{clearTimeout(adrT);const q=e.target.value.trim();if(q.length<4){$('#sug').hidden=true;return}
+  adrT=setTimeout(async()=>{
+    try{const r=await fetch('https://data.geopf.fr/geocodage/search?limit=6&q='+encodeURIComponent(q));const j=await r.json();
+      const f=(j.features||[]);
+      $('#sug').innerHTML=f.length?f.map((x,i)=>`<div data-i="${i}">${esc(x.properties.label)}</div>`).join(''):'<div>Aucun résultat</div>';
+      $('#sug').hidden=false;$('#sug')._f=f;
+    }catch(err){$('#sug').innerHTML='<div class="err">Recherche d\'adresse indisponible (pas de réseau ?)</div>';$('#sug').hidden=false}
+  },350)});
+$('#sug').onclick=e=>{const d=e.target.closest('[data-i]');if(!d)return;const x=$('#sug')._f[+d.dataset.i];
+  const [lo,la]=x.geometry.coordinates;setPos(la,lo,'adresse');$('#sug').hidden=true;$('#fAdr').value=x.properties.label;
+  if(!$('#fVille').value.trim()&&x.properties.city)$('#fVille').value=x.properties.city};
+
+/* ---------- supprimer ---------- */
+window.delFiche=function(id){
+  const a=byId(id);if(!a)return;
+  if(!confirm(`Supprimer « ${a.nom} » de vos adresses ?`))return;
+  if(id.startsWith('u'))delete S.edits[id];else{delete S.edits[id];S.deleted.push(id)}
+  persist();map.closePopup();refreshPar();render();toast('Fiche supprimée');
+};
+
+/* ---------- partager une fiche (lien) ---------- */
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
+window.shareFiche=async function(id){
+  const a=byId(id);if(!a)return;
+  const {cat,nom,ville,tel,spec,par,note,lat,lon}=a;
+  const url=location.origin+location.pathname+'#f='+enc({cat,nom,ville,tel,spec,par,note,lat,lon});
+  const txt=`${LIB[cat]||cat} conseillé : ${nom} (${titre(ville)})${spec?' – '+spec:''}${tel?' – Tél. '+fmtTel(tel):''}`;
+  if(navigator.share){try{await navigator.share({title:nom,text:txt,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(txt+'\n'+url);toast('Lien copié : collez-le dans un SMS ou un mail')}
+  catch(e){prompt('Copiez ce lien :',url)}
+};
+let imported=null;
+function checkHash(){
+  const m=location.hash.match(/#f=([\w-]+)/);if(!m)return;
+  try{const o=dec(m[1]);if(!o.nom||isNaN(+o.lat))throw 0;imported=o;
+    $('#impBody').innerHTML=`<p>On vous a envoyé cette adresse :</p><div class="pp"><div class="cat" style="color:${HEX[o.cat]}">${ICO[o.cat]||''} ${LIB[o.cat]||esc(o.cat)}</div><h3>${esc(o.nom)}</h3><p>${esc(titre(o.ville))}${o.spec?' – '+esc(o.spec):''}${o.tel?'<br>Tél. '+esc(fmtTel(o.tel)):''}${o.par?'<br>Conseillé par '+esc(titre(o.par)):''}</p></div>`;
+    $('#dlgImp').showModal();map.setView([+o.lat,+o.lon],14);
+  }catch(e){toast('Lien de fiche illisible')}
+  history.replaceState(null,'',location.pathname);
+}
+$('#impOk').onclick=()=>{if(!imported)return;
+  const dup=all().find(a=>norm(a.nom)===norm(imported.nom)&&map.distance([a.lat,a.lon],[+imported.lat,+imported.lon])<200);
+  if(dup){$('#dlgImp').close();select(dup.id,true);toast('Cette adresse est déjà dans votre liste');return}
+  const id='u'+Date.now().toString(36);S.edits[id]={...imported,id,lat:+imported.lat,lon:+imported.lon,maj:new Date().toISOString()};
+  persist();$('#dlgImp').close();refreshPar();render();select(id,true);toast('Adresse ajoutée')};
+window.addEventListener('hashchange',checkHash);
+
+/* ---------- menu : export / import ---------- */
+$('#btnMenu').onclick=e=>{e.stopPropagation();$('#menu').classList.toggle('open')};
+document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('#menu').classList.remove('open')});
+function download(name,content,type){const b=new Blob([content],{type});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+const today=()=>new Date().toISOString().slice(0,10);
+$('#menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#menu').classList.remove('open');
+  const act=b.dataset.a;
+  if(act==='install')install();
+  if(act==='csv'){
+    const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    const rows=[['CATEGORIE','VILLE','NOM','TELEPHONE','SPECIALITE','CONSEILLE PAR','REMARQUE','LATITUDE','LONGITUDE','GPS']]
+      .concat(filtered().map(a=>[a.cat,a.ville,a.nom,fmtTel(a.tel),a.spec,a.par,a.note||'',a.lat,a.lon,`${a.lat}, ${a.lon}`]));
+    download(`bonnes_adresses_${today()}.csv`,'﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8');
+  }
+  if(act==='json')download(`mes_bonnes_adresses_${today()}.json`,JSON.stringify({app:'bonnes-adresses',version:VERSION,...S},null,1),'application/json');
+  if(act==='import')$('#fileIn').click();
+  if(act==='reset'&&confirm("Effacer toutes vos fiches et modifications sur cet appareil et revenir à la liste d'origine ?")){S={edits:{},deleted:[]};persist();refreshPar();render(true);toast("Liste d'origine rétablie")}
+};
+$('#fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!o.edits)throw 0;let n=0;
+    for(const id in o.edits){const a=o.edits[id];const cur=S.edits[id];if(!cur||(a.maj||'')>(cur.maj||'')){S.edits[id]=a;n++}}
+    for(const id of o.deleted||[])if(!S.deleted.includes(id))S.deleted.push(id);
+    persist();refreshPar();render(true);toast(`${n} fiche(s) importée(s)`);
+  }catch(err){toast("Ce fichier n'est pas une sauvegarde Bonnes adresses")}};
+
+
+/* ---------- installation sur l'écran d'accueil ---------- */
+let deferredInstall=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(!standalone())$('#btnInstall').hidden=false});
+addEventListener('appinstalled',()=>{deferredInstall=null;$('#btnInstall').hidden=true;toast('Appli installée')});
+async function install(){
+  if(standalone()){toast("L'appli est déjà installée");return}
+  if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;deferredInstall=null;$('#btnInstall').hidden=true;if(r.outcome!=='accepted')toast('Installation annulée');return}
+  const ua=navigator.userAgent;let h;
+  if(/iPhone|iPad|iPod/.test(ua))h=`<p><b>Sur iPhone / iPad</b> (ouvrir la page avec <b>Safari</b>) :</p><ol><li>Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut, en bas de l'écran).</li><li>Faites défiler et choisissez <b>« Sur l'écran d'accueil »</b>.</li><li>Touchez <b>Ajouter</b>.</li></ol>`;
+  else if(/SamsungBrowser/.test(ua))h=`<p><b>Avec Samsung Internet</b> :</p><ol><li>Touchez le menu <b>☰</b> en bas à droite.</li><li>Choisissez <b>« Ajouter page à »</b> puis <b>« Écran d'accueil »</b>.</li></ol><p>Ou ouvrez le lien avec <b>Chrome</b>.</p>`;
+  else h=`<p><b>Sur Android avec Chrome</b> :</p><ol><li>Touchez les <b>3 points ⋮</b> en haut à droite de Chrome (pas ceux de l'appli).</li><li>Choisissez <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b> (parfois sous <b>« Ajouter à… »</b>).</li><li>Confirmez avec <b>Installer</b> ou <b>Ajouter</b>.</li></ol><p style="color:var(--mute);font-size:13px">Si le lien s'est ouvert dans WhatsApp, Gmail ou Messages, touchez d'abord « Ouvrir dans Chrome ».</p>`;
+  $('#instBody').innerHTML=h;$('#dlgInst').showModal();
+}
+$('#btnInstall').onclick=install;
+
+/* ---------- démarrage ---------- */
+function setHH(){document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');map.invalidateSize()}
+addEventListener('resize',setHH);setHH();
+refreshPar();render(true);checkHash();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
