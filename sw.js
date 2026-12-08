@@ -1,5 +1,5 @@
 // Bonnes adresses : garde l'appli en mémoire pour qu'elle s'ouvre sans internet
-const C='bonnes-adresses-v2.0';
+const C='bonnes-adresses-v2.1';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-512-maskable.png',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)));self.skipWaiting()});

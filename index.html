@@ -116,7 +116,7 @@ body.online .local-only,body:not(.online) .online-only{display:none}
     <button data-a="import" class="local-only">📂 Importer des fiches (fichier)</button>
     <button data-a="reset" class="local-only">↺ Revenir à la liste d'origine</button>
     <button data-a="admin" class="online-only">🔑 Mode administrateur</button>
-    <div class="ver">Bonnes adresses – v2.0</div>
+    <div class="ver">Bonnes adresses – v2.1</div>
   </div>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
 </header>
@@ -186,7 +186,7 @@ body.online .local-only,body:not(.online) .online-only{display:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const VERSION='2.0';
+const VERSION='2.1';
 // Adresse du programme Google Sheets (liste commune). Vide = chaque appareil garde sa propre liste.
 const API='';
 const ONLINE=!!API;
@@ -274,6 +274,7 @@ function popupHtml(a){
   const tel=fmtTel(a.tel);
   const rows=[
     ['Ville',esc(titre(a.ville))],
+    a.adr?['Adresse',esc(a.adr)]:null,
     a.spec?['Spécialité',esc(a.spec)]:null,
     tel?['Téléphone',`<a href="tel:${tel.replace(/\s/g,'')}">${esc(tel)}</a>`]:null,
     a.par?['Conseillé par',esc(titre(a.par))]:null,
@@ -357,7 +358,7 @@ function locate(cb){
 $('#btnLocate').onclick=()=>locate(()=>{render();map.setView([me.lat,me.lng],11)});
 
 /* ---------- formulaire fiche ---------- */
-const dlg=$('#dlg');let editId=null,fCat='RESTAURANT',fPos=null,pickMarker=null;
+const dlg=$('#dlg');let fAdrLabel='';let editId=null,fCat='RESTAURANT',fPos=null,pickMarker=null;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 function setCat(c){fCat=c;document.querySelectorAll('#catSeg button').forEach(b=>{const on=b.dataset.c===c;b.classList.toggle('on',on);b.style.background=on?HEX[c]:''})}
 $('#catSeg').onclick=e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)};
@@ -374,6 +375,7 @@ window.openForm=function(id){
   $('#fNom').value=a?a.nom:'';$('#fVille').value=a?titre(a.ville):'';$('#fTel').value=a?fmtTel(a.tel):'';
   $('#fSpec').value=a?a.spec||'':'';$('#fPar').value=a?titre(a.par):'';$('#fNote').value=a?a.note||'':'';
   $('#fAdr').value='';$('#fGps').value='';$('#sug').hidden=true;$('#posInfo').textContent='';
+  fAdrLabel=a?a.adr||'':'';
   fPos=null;if(pickMarker){pickMarker.remove();pickMarker=null}
   if(a)setPos(a.lat,a.lon,'actuel');
   dlg.showModal();
@@ -383,7 +385,7 @@ $('#save').onclick=async()=>{
   const nom=$('#fNom').value.trim(),ville=$('#fVille').value.trim();
   if(!nom||!ville){toast('Le nom et la ville sont obligatoires');return}
   if(!fPos){toast("Indiquez l'emplacement (adresse, carte ou GPS)");return}
-  const item={cat:fCat,nom,ville,tel:fmtTel($('#fTel').value),spec:$('#fSpec').value.trim(),par:$('#fPar').value.trim(),note:$('#fNote').value.trim(),lat:+fPos.lat.toFixed(6),lon:+fPos.lon.toFixed(6)};
+  const item={cat:fCat,nom,ville,tel:fmtTel($('#fTel').value),spec:$('#fSpec').value.trim(),par:$('#fPar').value.trim(),note:$('#fNote').value.trim(),adr:fAdrLabel,lat:+fPos.lat.toFixed(6),lon:+fPos.lon.toFixed(6)};
   let id;
   if(ONLINE){
     const btn=$('#save');btn.disabled=true;btn.textContent='Envoi…';
@@ -421,7 +423,7 @@ $('#fAdr').addEventListener('input',e=>{clearTimeout(adrT);const q=e.target.valu
     }catch(err){$('#sug').innerHTML='<div class="err">Recherche d\'adresse indisponible (pas de réseau ?)</div>';$('#sug').hidden=false}
   },350)});
 $('#sug').onclick=e=>{const d=e.target.closest('[data-i]');if(!d)return;const x=$('#sug')._f[+d.dataset.i];
-  const [lo,la]=x.geometry.coordinates;setPos(la,lo,'adresse');$('#sug').hidden=true;$('#fAdr').value=x.properties.label;
+  const [lo,la]=x.geometry.coordinates;setPos(la,lo,'adresse');fAdrLabel=x.properties.label;$('#sug').hidden=true;$('#fAdr').value=x.properties.label;
   if(!$('#fVille').value.trim()&&x.properties.city)$('#fVille').value=x.properties.city};
 
 /* ---------- supprimer ---------- */
@@ -442,8 +444,8 @@ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
 window.shareFiche=async function(id){
   const a=byId(id);if(!a)return;
-  const {cat,nom,ville,tel,spec,par,note,lat,lon}=a;
-  const url=location.origin+location.pathname+'#f='+enc({cat,nom,ville,tel,spec,par,note,lat,lon});
+  const {cat,nom,ville,tel,spec,par,note,adr,lat,lon}=a;
+  const url=location.origin+location.pathname+'#f='+enc({cat,nom,ville,tel,spec,par,note,adr,lat,lon});
   const txt=`${LIB[cat]||cat} conseillé : ${nom} (${titre(ville)})${spec?' – '+spec:''}${tel?' – Tél. '+fmtTel(tel):''}`;
   if(navigator.share){try{await navigator.share({title:nom,text:txt,url});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(txt+'\n'+url);toast('Lien copié : collez-le dans un SMS ou un mail')}
