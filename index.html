@@ -85,6 +85,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .menu button:hover{background:var(--bg)}
 .menu .ver{padding:8px 14px;font-size:12px;color:var(--mute)}
 #toggleList{display:none}
+body.online .local-only,body:not(.online) .online-only{display:none}
 .leaflet-control-layers{background:var(--card);color:var(--ink)}
 @media (max-width:760px){
   header{gap:6px;padding-left:10px;padding-right:10px}
@@ -109,11 +110,13 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <button class="ib" id="btnMenu" title="Plus">⋮</button>
   <div class="menu" id="menu">
     <button data-a="install">📲 Installer sur l'écran d'accueil</button>
+    <button data-a="refresh" class="online-only">⟳ Actualiser la liste</button>
     <button data-a="csv">⬇ Exporter en tableau (Excel)</button>
-    <button data-a="json">💾 Sauvegarder mes fiches (fichier)</button>
-    <button data-a="import">📂 Importer des fiches (fichier)</button>
-    <button data-a="reset">↺ Revenir à la liste d'origine</button>
-    <div class="ver">Bonnes adresses – v1.1</div>
+    <button data-a="json" class="local-only">💾 Sauvegarder mes fiches (fichier)</button>
+    <button data-a="import" class="local-only">📂 Importer des fiches (fichier)</button>
+    <button data-a="reset" class="local-only">↺ Revenir à la liste d'origine</button>
+    <button data-a="admin" class="online-only">🔑 Mode administrateur</button>
+    <div class="ver">Bonnes adresses – v2.0</div>
   </div>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
 </header>
@@ -183,7 +186,10 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const VERSION='1.1';
+const VERSION='2.0';
+// Adresse du programme Google Sheets (liste commune). Vide = chaque appareil garde sa propre liste.
+const API='';
+const ONLINE=!!API;
 const BASE=[{"id": "b01", "cat": "RESTAURANT", "ville": "MONPELLIER", "nom": "FILIKA", "tel": "09 85 07 29 12", "spec": "CUISINE GRECO TURQUE", "par": "GERALD", "lat": 43.605682, "lon": 3.874878}, {"id": "b02", "cat": "RESTAURANT", "ville": "MONTLUCON", "nom": "IGUANE", "tel": "04 70 07 34 64", "spec": "TEX MEX", "par": "GERALD", "lat": 46.340197, "lon": 2.604972}, {"id": "b03", "cat": "RESTAURANT", "ville": "AIGUES MORTES", "nom": "LE BISTROT DES PECHEURS", "tel": "04 66 88 24 31", "spec": "POISSON FRUITS DE MER", "par": "DOMINIQUE", "lat": 43.570889, "lon": 4.19252}, {"id": "b04", "cat": "RESTAURANT", "ville": "NIMES", "nom": "Bar Tabacs des Fleurs", "tel": "04 66 67 39 16", "spec": "BRASSERIE", "par": "PHILIPPE", "lat": 43.832633, "lon": 4.365707}, {"id": "b05", "cat": "RESTAURANT", "ville": "LYON", "nom": "LE COQ ET LA MULE", "tel": "09 52 78 36 51", "spec": "RESTAURANT ESPAGNOL", "par": "PHILIPPE", "lat": 45.75676, "lon": 4.867007}, {"id": "b06", "cat": "RESTAURANT", "ville": "GRENOBLE", "nom": "Restaurant Tchoutchoura", "tel": "04 38 86 28 60", "spec": "spécialités bulgares et des Balkans", "par": "JEREMIE", "lat": 45.188578, "lon": 5.718171}, {"id": "b07", "cat": "RESTAURANT", "ville": "VALENCE", "nom": "Chez Gayane", "tel": "06 64 09 63 66", "spec": "RESTAURANT ARMENIEN", "par": "JEREMIE", "lat": 44.922094, "lon": 4.89082}, {"id": "b08", "cat": "RESTAURANT", "ville": "VALENCE", "nom": "Restaurant Le Cèdre", "tel": "04 75 56 57 76", "spec": "Restaurant libanais", "par": "JEREMIE", "lat": 44.935128, "lon": 4.893482}, {"id": "b09", "cat": "RESTAURANT", "ville": "VIENNE", "nom": "Le plateau de mezzé", "tel": "07 69 14 33 65", "spec": "Restaurant libanais", "par": "JEREMIE", "lat": 45.52721, "lon": 4.874764}, {"id": "b10", "cat": "RESTAURANT", "ville": "CLERMONT FERRAND", "nom": "La Tente Berbère", "tel": "04 73 90 42 42", "spec": "Restaurant marocain", "par": "JEREMIE", "lat": 45.781915, "lon": 3.095025}, {"id": "b11", "cat": "RESTAURANT", "ville": "BESANCON", "nom": "La Petite Adresse", "tel": "03 81 82 35 09", "spec": "Restaurant français", "par": "JEREMIE", "lat": 47.238983, "lon": 6.020098}, {"id": "b12", "cat": "RESTAURANT", "ville": "AVIGNON", "nom": "Le Vintage", "tel": "04 86 65 48 54", "spec": "Cuisine française moderne", "par": "JEREMIE", "lat": 43.947933, "lon": 4.806638}, {"id": "b13", "cat": "RESTAURANT", "ville": "MARSEILLE", "nom": "Ashourya", "tel": "04 91 07 41 91", "spec": "Restaurant syrien", "par": "JEREMIE", "lat": 43.301678, "lon": 5.387503}, {"id": "b14", "cat": "RESTAURANT", "ville": "MARSEILLE", "nom": "Le Petit Pondichery", "tel": "04 91 08 25 37", "spec": "Restaurant Indien", "par": "JEREMIE", "lat": 43.303043, "lon": 5.39599}, {"id": "b15", "cat": "RESTAURANT", "ville": "MARSEILLE", "nom": "La Marche à Suivre", "tel": "04 91 48 16 44", "spec": "viande", "par": "JEREMIE", "lat": 43.295198, "lon": 5.383861}, {"id": "b16", "cat": "RESTAURANT", "ville": "NICE", "nom": "Le Tchitchou", "tel": "09 83 32 15 30", "spec": "", "par": "JEREMIE", "lat": 43.701649, "lon": 7.26285}, {"id": "b17", "cat": "RESTAURANT", "ville": "LYON", "nom": "Chez Micheline", "tel": "04 78 92 82 87", "spec": "BRASSERIE", "par": "JEREMIE", "lat": 45.750522, "lon": 4.828671}, {"id": "b18", "cat": "RESTAURANT", "ville": "Aix-les-Bains", "nom": "Restaurant Le Rouet", "tel": "04 79 61 00 87", "spec": "CUISINE SAVOYARDE", "par": "JEREMIE", "lat": 45.686995, "lon": 5.910047}, {"id": "b19", "cat": "RESTAURANT", "ville": "DIJON", "nom": "MY THAI", "tel": "03 45 08 10 26", "spec": "Restaurant thaï", "par": "JEREMIE", "lat": 47.323577, "lon": 5.030685}, {"id": "b20", "cat": "RESTAURANT", "ville": "Saint-Étienne", "nom": "Taverne de Maître Kanter", "tel": "", "spec": "plats alsaciens", "par": "", "lat": 45.442797, "lon": 4.398628}, {"id": "b21", "cat": "RESTAURANT", "ville": "Saint-Étienne", "nom": "la loco", "tel": "04 77 38 67 54", "spec": "menu traditionnel à base de produits du terroir", "par": "JEREMIE", "lat": 45.442403, "lon": 4.398506}, {"id": "b22", "cat": "RESTAURANT", "ville": "CHAMOUSSET", "nom": "LA TABLE D'AURÉ", "tel": "04 79 36 42 06", "spec": "GASTRONOMIQUE", "par": "JEAN MARC", "lat": 45.557224, "lon": 6.206094}, {"id": "b23", "cat": "RESTAURANT", "ville": "Neussargues en Pinatelle", "nom": "Chez Betty", "tel": "04 71 20 52 05", "spec": "traditionel", "par": "LAURENT ET ERIC", "lat": 45.126275, "lon": 2.974908}, {"id": "b24", "cat": "RESTAURANT", "ville": "CANNES", "nom": "Côté Jardin by Christophe Ferré", "tel": "04 93 38 60 28", "spec": "Plats de brasserie d'inspiration méditerranéenne", "par": "JEREMIE", "lat": 43.557029, "lon": 7.014725}, {"id": "b25", "cat": "RESTAURANT", "ville": "LYON", "nom": "LE 12/14", "tel": "04 72 34 10 30", "spec": "Plats variés", "par": "", "lat": 45.758192, "lon": 4.865052}, {"id": "b26", "cat": "RESTAURANT", "ville": "SAILLAGOUSE", "nom": "CHEZ PLANES", "tel": "04 68 04 72 08", "spec": "cuisine raffinée aux influences Catalanes", "par": "MICHEL", "lat": 42.460034, "lon": 2.038871}, {"id": "b27", "cat": "RESTAURANT", "ville": "AURILLAC", "nom": "CHEZ NONO", "tel": "04 71 62 58 55", "spec": "BRASSERIE", "par": "DOMINIQUE", "lat": 44.928291, "lon": 2.445551}, {"id": "b28", "cat": "RESTAURANT", "ville": "MONTPELLIER", "nom": "GAZETTE CAFE", "tel": "04 67 59 07 59", "spec": "BRASSERIE", "par": "DOMINIQUE", "lat": 43.607251, "lon": 3.877696}, {"id": "b29", "cat": "RESTAURANT", "ville": "MONTCHANIN", "nom": "LE P0ASSE TEMPS", "tel": "03 85 67 89 78", "spec": "PIZZERIA", "par": "JEAN MARC", "lat": 46.737721, "lon": 4.477383}, {"id": "b30", "cat": "RESTAURANT", "ville": "BEZIER", "nom": "JPETTO", "tel": "04 67 93 33 10", "spec": "PIZZERIA", "par": "JEAN LUC", "lat": 43.336614, "lon": 3.219968}, {"id": "b31", "cat": "RESTAURANT", "ville": "DIJON", "nom": "L EPICERIE", "tel": "03 80 30 70 69", "spec": "VIANDE", "par": "FABRICE", "lat": 47.319017, "lon": 5.035606}, {"id": "b32", "cat": "RESTAURANT", "ville": "PERRIGNY SUR LOIRE", "nom": "LES BONS VIVANTS", "tel": "03 85 84 97 27", "spec": "Spécialités traditionnelles françaises", "par": "JEAN MARC", "lat": 46.538881, "lon": 3.837535}, {"id": "b33", "cat": "RESTAURANT", "ville": "PERPIGNAN", "nom": "LE TIRE BOUCHON", "tel": "04 68 34 31 91", "spec": "CASSOULET", "par": "GERALD", "lat": 42.69672, "lon": 2.881973}, {"id": "b34", "cat": "RESTAURANT", "ville": "GRENOBLE", "nom": "LA TABLE DE GORDES", "tel": "04 80 38 18 85", "spec": "Cuisine moderne aux ingrédients locaux", "par": "PATRICK", "lat": 45.192019, "lon": 5.727554}, {"id": "b35", "cat": "RESTAURANT", "ville": "NARBONNE", "nom": "EN FACE", "tel": "04 68 75 16 17", "spec": "tradItionel", "par": "ARNAUD", "lat": 43.182663, "lon": 3.005781}, {"id": "b36", "cat": "RESTAURANT", "ville": "CHAMBERY", "nom": "LE SAVOYARD", "tel": "04 79 33 36 55", "spec": "Cuisine Savoyarde", "par": "PATRICK", "lat": 45.56319, "lon": 5.921224}, {"id": "b37", "cat": "RESTAURANT", "ville": "VILLEFRANCHE DE CONFLENT", "nom": "LE RELAIS DE VILLEFRANCHE", "tel": "04 68 96 31 63", "spec": "PRESENTER PASS CARMILLON", "par": "PEV", "lat": 42.587196, "lon": 2.366994}, {"id": "b38", "cat": "RESTAURANT", "ville": "Bellefontaine", "nom": "la Chaumiere", "tel": "", "spec": "Jurassien", "par": "Dominique", "lat": 46.557996, "lon": 6.064831}];
 const KEY='bonnes-adresses-data';
 const COL={RESTAURANT:'var(--resto)',HOTEL:'var(--hotel)'};
@@ -196,16 +202,54 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400)}
 
 /* ---------- données : liste d'origine + modifications locales ---------- */
-let S={edits:{},deleted:[]};
+let S={edits:{},deleted:[]};var all;
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.edits)S=x}catch(e){}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Impossible d'enregistrer sur cet appareil")}}
-function all(){
+all=function(){
   const out=[];const seen=new Set();
   for(const b of BASE){if(S.deleted.includes(b.id))continue;out.push(S.edits[b.id]||b);seen.add(b.id)}
   for(const id in S.edits){if(!seen.has(id)&&!S.deleted.includes(id))out.push(S.edits[id])}
   return out;
+};
+let ITEMS=null,ADMIN=false;
+const ME=(()=>{let t='';try{t=localStorage.getItem('ba-me')||''}catch(e){}
+  if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('ba-me',t)}catch(e){}}return t})();
+const adminCode=()=>{try{return localStorage.getItem('ba-admin')||''}catch(e){return ''}};
+if(ONLINE){const _all=all;all=()=>ITEMS||[]}
+const isMine=a=>ONLINE?!!a.mine:!!S.edits[a.id];
+const canEdit=a=>!ONLINE||!!a.mine||ADMIN;
+async function api(action,data){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({action,me:ME,admin:adminCode(),...data})});
+  const j=await r.json();if(!j.ok)throw new Error(j.err||'Erreur du serveur');return j;
 }
-const isMine=a=>!!S.edits[a.id];
+async function loadRemote(quiet){
+  if(!ONLINE)return;
+  try{
+    const r=await fetch(API+'?action=list&me='+encodeURIComponent(ME)+'&admin='+encodeURIComponent(adminCode()));
+    const j=await r.json();if(!j.ok)throw new Error(j.err);
+    ITEMS=j.items;ADMIN=!!j.admin;
+    try{localStorage.setItem('ba-cache',JSON.stringify(ITEMS))}catch(e){}
+  }catch(e){
+    if(!ITEMS){try{ITEMS=JSON.parse(localStorage.getItem('ba-cache')||'null')}catch(_){}}
+    if(!ITEMS)ITEMS=BASE.slice();
+    if(!quiet)toast('Pas de connexion : affichage de la dernière liste connue');
+    return false;
+  }
+  return true;
+}
+/* envoie dans la liste commune les fiches créées avant la v2 sur cet appareil */
+async function migrate(){
+  const mine=Object.values(S.edits).filter(a=>String(a.id).startsWith('u'));
+  if(!mine.length){if(Object.keys(S.edits).length||S.deleted.length){S={edits:{},deleted:[]};persist()}return}
+  let n=0;
+  for(const a of mine){
+    if(ITEMS.some(b=>norm(b.nom)===norm(a.nom)&&Math.abs(b.lat-a.lat)<0.002&&Math.abs(b.lon-a.lon)<0.002)){delete S.edits[a.id];continue}
+    try{const j=await api('add',{item:a});ITEMS.push(j.item);delete S.edits[a.id];n++}catch(e){}
+  }
+  for(const id in S.edits)if(!String(id).startsWith('u'))delete S.edits[id];
+  S.deleted=[];persist();
+  if(n){toast(n+' fiche(s) de cet appareil ajoutée(s) à la liste commune');refreshPar();render()}
+}
 const byId=id=>all().find(a=>a.id===id);
 function fmtTel(t){const d=String(t||'').replace(/\D/g,'');if(d.length===10)return d.replace(/(\d\d)(?=\d)/g,'$1 ');return String(t||'').trim()}
 function titre(s){s=String(s||'');return s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s'’\-\/])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):s}
@@ -243,8 +287,8 @@ function popupHtml(a){
    <a href="https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lon}" target="_blank" rel="noopener">🧭 Itinéraire</a>
    <a href="https://waze.com/ul?ll=${a.lat},${a.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a>
    <button onclick="shareFiche('${a.id}')">↗ Partager</button>
-   <button onclick="openForm('${a.id}')">✎ Modifier</button>
-   <button class="del" onclick="delFiche('${a.id}')">🗑 Supprimer</button>
+   ${canEdit(a)?`<button onclick="openForm('${a.id}')">✎ Modifier</button>
+   <button class="del" onclick="delFiche('${a.id}')">🗑 Supprimer</button>`:''}
   </div></div>`;
 }
 
@@ -335,13 +379,23 @@ window.openForm=function(id){
   dlg.showModal();
 };
 $('#btnAdd').onclick=()=>openForm();
-$('#save').onclick=()=>{
+$('#save').onclick=async()=>{
   const nom=$('#fNom').value.trim(),ville=$('#fVille').value.trim();
   if(!nom||!ville){toast('Le nom et la ville sont obligatoires');return}
   if(!fPos){toast("Indiquez l'emplacement (adresse, carte ou GPS)");return}
-  const id=editId||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
-  S.edits[id]={id,cat:fCat,nom,ville,tel:fmtTel($('#fTel').value),spec:$('#fSpec').value.trim(),par:$('#fPar').value.trim(),note:$('#fNote').value.trim(),lat:+fPos.lat.toFixed(6),lon:+fPos.lon.toFixed(6),maj:new Date().toISOString()};
-  persist();dlg.close();if(pickMarker){pickMarker.remove();pickMarker=null}
+  const item={cat:fCat,nom,ville,tel:fmtTel($('#fTel').value),spec:$('#fSpec').value.trim(),par:$('#fPar').value.trim(),note:$('#fNote').value.trim(),lat:+fPos.lat.toFixed(6),lon:+fPos.lon.toFixed(6)};
+  let id;
+  if(ONLINE){
+    const btn=$('#save');btn.disabled=true;btn.textContent='Envoi…';
+    try{const j=await api(editId?'update':'add',{id:editId,item});id=j.item.id;
+      const k=ITEMS.findIndex(a=>a.id===id);if(k>=0)ITEMS[k]=j.item;else ITEMS.push(j.item);}
+    catch(e){toast(e.message==='Failed to fetch'?"Pas de connexion : la fiche n'a pas été enregistrée":e.message);return}
+    finally{btn.disabled=false;btn.textContent='Enregistrer'}
+  }else{
+    id=editId||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+    S.edits[id]={id,...item,maj:new Date().toISOString()};persist();
+  }
+  dlg.close();if(pickMarker){pickMarker.remove();pickMarker=null}
   refreshPar();render();select(id,true);toast(editId?'Fiche modifiée':'Fiche ajoutée');
 };
 dlg.addEventListener('close',()=>{if(!picking&&pickMarker){pickMarker.remove();pickMarker=null}});
@@ -371,9 +425,14 @@ $('#sug').onclick=e=>{const d=e.target.closest('[data-i]');if(!d)return;const x=
   if(!$('#fVille').value.trim()&&x.properties.city)$('#fVille').value=x.properties.city};
 
 /* ---------- supprimer ---------- */
-window.delFiche=function(id){
+window.delFiche=async function(id){
   const a=byId(id);if(!a)return;
-  if(!confirm(`Supprimer « ${a.nom} » de vos adresses ?`))return;
+  if(!confirm(ONLINE?`Supprimer « ${a.nom} » pour tout le monde ?`:`Supprimer « ${a.nom} » de vos adresses ?`))return;
+  if(ONLINE){
+    try{await api('delete',{id});ITEMS=ITEMS.filter(x=>x.id!==id)}
+    catch(e){toast(e.message==='Failed to fetch'?"Pas de connexion : rien n'a été supprimé":e.message);return}
+    map.closePopup();refreshPar();render();toast('Fiche supprimée');return;
+  }
   if(id.startsWith('u'))delete S.edits[id];else{delete S.edits[id];S.deleted.push(id)}
   persist();map.closePopup();refreshPar();render();toast('Fiche supprimée');
 };
@@ -399,11 +458,15 @@ function checkHash(){
   }catch(e){toast('Lien de fiche illisible')}
   history.replaceState(null,'',location.pathname);
 }
-$('#impOk').onclick=()=>{if(!imported)return;
+$('#impOk').onclick=async()=>{if(!imported)return;
   const dup=all().find(a=>norm(a.nom)===norm(imported.nom)&&map.distance([a.lat,a.lon],[+imported.lat,+imported.lon])<200);
-  if(dup){$('#dlgImp').close();select(dup.id,true);toast('Cette adresse est déjà dans votre liste');return}
-  const id='u'+Date.now().toString(36);S.edits[id]={...imported,id,lat:+imported.lat,lon:+imported.lon,maj:new Date().toISOString()};
-  persist();$('#dlgImp').close();refreshPar();render();select(id,true);toast('Adresse ajoutée')};
+  if(dup){$('#dlgImp').close();select(dup.id,true);toast('Cette adresse est déjà dans la liste');return}
+  let id;
+  if(ONLINE){
+    try{const j=await api('add',{item:{...imported,lat:+imported.lat,lon:+imported.lon}});ITEMS.push(j.item);id=j.item.id}
+    catch(e){toast(e.message==='Failed to fetch'?"Pas de connexion : réessayez plus tard":e.message);return}
+  }else{id='u'+Date.now().toString(36);S.edits[id]={...imported,id,lat:+imported.lat,lon:+imported.lon,maj:new Date().toISOString()};persist()}
+  $('#dlgImp').close();refreshPar();render();select(id,true);toast('Adresse ajoutée')};
 window.addEventListener('hashchange',checkHash);
 
 /* ---------- menu : export / import ---------- */
@@ -414,6 +477,13 @@ const today=()=>new Date().toISOString().slice(0,10);
 $('#menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#menu').classList.remove('open');
   const act=b.dataset.a;
   if(act==='install')install();
+  if(act==='refresh')loadRemote().then(ok=>{refreshPar();render();if(ok)toast('Liste à jour')});
+  if(act==='admin'){
+    if(ADMIN){if(confirm('Quitter le mode administrateur sur cet appareil ?')){try{localStorage.removeItem('ba-admin')}catch(e){}ADMIN=false;render();toast('Mode administrateur désactivé')}return}
+    const c=prompt('Code administrateur :');if(!c)return;
+    try{localStorage.setItem('ba-admin',c.trim())}catch(e){}
+    loadRemote().then(()=>{render();toast(ADMIN?'Mode administrateur activé : vous pouvez modifier toutes les fiches':'Code incorrect');if(!ADMIN)try{localStorage.removeItem('ba-admin')}catch(e){}});
+  }
   if(act==='csv'){
     const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
     const rows=[['CATEGORIE','VILLE','NOM','TELEPHONE','SPECIALITE','CONSEILLE PAR','REMARQUE','LATITUDE','LONGITUDE','GPS']]
@@ -451,7 +521,14 @@ $('#btnInstall').onclick=install;
 /* ---------- démarrage ---------- */
 function setHH(){document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');map.invalidateSize()}
 addEventListener('resize',setHH);setHH();
-refreshPar();render(true);checkHash();
+if(ONLINE){
+  document.body.classList.add('online');
+  try{ITEMS=JSON.parse(localStorage.getItem('ba-cache')||'null')}catch(e){}
+  if(ITEMS){refreshPar();render(true)}
+  loadRemote().then(async ok=>{refreshPar();render(!ITEMS_SHOWN);ITEMS_SHOWN=true;if(ok)await migrate();checkHash()});
+  var ITEMS_SHOWN=!!ITEMS;
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadRemote(true).then(()=>{refreshPar();render()})});
+}else{refreshPar();render(true);checkHash();}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
