@@ -9,6 +9,10 @@
 // Remplacez-le par le code de votre choix, et gardez-le pour vous.
 const CODE_ADMIN = 'A-CHANGER';
 
+// Code d'invitation à donner à vos amis : nécessaire pour ajouter des fiches.
+// Sans ce code, on peut seulement consulter la carte. Remplacez-le par le code de votre choix.
+const CODE_INVITATION = 'INVITATION-A-CHANGER';
+
 const FEUILLE = 'Tableau1';
 // Colonnes utilisées (repérées par leur titre en ligne 1 ; celles qui manquent sont ajoutées à droite)
 const TITRES = { id:'ID', adr:'adresse', cat:'CATEGORIE', ville:'VILLE', nom:'NOM', tel:'TELEPHONE',
@@ -60,6 +64,7 @@ function texte_(v, max) {
   if (/^[=+\-@]/.test(s)) s = "'" + s;   // empêche les formules
   return s;
 }
+function estMembre_(code) { return !!code && CODE_INVITATION !== 'INVITATION-A-CHANGER' && String(code).trim().toLowerCase() === CODE_INVITATION.toLowerCase(); }
 function estAdmin_(code) { return !!code && CODE_ADMIN !== 'A-CHANGER' && String(code) === CODE_ADMIN; }
 function nouvelId_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 8); }
 function sortie_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -107,7 +112,8 @@ function doGet(e) {
     if (!cache.get('complet')) { completerGps_(t); cache.put('complet', '1', 600); }
     const items = lignes_(t).filter(r => String(val_(t, r, 'nom')).trim())
       .map(r => versFiche_(t, r, p.me)).filter(f => f.lat !== null);
-    return sortie_({ ok: true, items: items, admin: estAdmin_(p.admin) });
+    const admin = estAdmin_(p.admin);
+    return sortie_({ ok: true, items: items, admin: admin, membre: admin || estMembre_(p.invit) });
   } catch (err) {
     return sortie_({ ok: false, err: String(err.message || err) });
   }
@@ -121,6 +127,8 @@ function doPost(e) {
     const q = JSON.parse(e.postData.contents);
     const me = texte_(q.me, 80);
     const admin = estAdmin_(q.admin);
+    if (!admin && !estMembre_(q.invit))
+      return sortie_({ ok: false, code: 'invit', err: "Il faut le code d'invitation pour ajouter ou modifier des fiches." });
     const t = tableau_();
     const data = lignes_(t);
     const k = q.id == null ? -1 : data.findIndex(r => String(val_(t, r, 'id')) === String(q.id));

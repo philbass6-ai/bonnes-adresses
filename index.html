@@ -85,7 +85,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .menu button:hover{background:var(--bg)}
 .menu .ver{padding:8px 14px;font-size:12px;color:var(--mute)}
 #toggleList{display:none}
-body.online .local-only,body:not(.online) .online-only{display:none}
+body.online .local-only,body:not(.online) .online-only,body.membre .non-membre,body:not(.membre) .membre-only{display:none}
 .leaflet-control-layers{background:var(--card);color:var(--ink)}
 @media (max-width:760px){
   header{gap:6px;padding-left:10px;padding-right:10px}
@@ -115,8 +115,10 @@ body.online .local-only,body:not(.online) .online-only{display:none}
     <button data-a="json" class="local-only">💾 Sauvegarder mes fiches (fichier)</button>
     <button data-a="import" class="local-only">📂 Importer des fiches (fichier)</button>
     <button data-a="reset" class="local-only">↺ Revenir à la liste d'origine</button>
+    <button data-a="invcode" class="online-only non-membre">🎟 Entrer le code d'invitation</button>
+    <button data-a="invite" class="online-only membre-only">📨 Inviter un ami</button>
     <button data-a="admin" class="online-only">🔑 Mode administrateur</button>
-    <div class="ver">Bonnes adresses – v2.2</div>
+    <div class="ver">Bonnes adresses – v2.3</div>
   </div>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
 </header>
@@ -186,7 +188,7 @@ body.online .local-only,body:not(.online) .online-only{display:none}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const VERSION='2.2';
+const VERSION='2.3';
 // Adresse du programme Google Sheets (liste commune). Vide = chaque appareil garde sa propre liste.
 const API='https://script.google.com/macros/s/AKfycbx6agfLMbIy6GMCNlG3CMu-TeOZWmPJ69aHbmTGc_DfgVtH_Gti4-xUv4Bq1AGSavyg/exec';
 const ONLINE=!!API;
@@ -211,23 +213,25 @@ all=function(){
   for(const id in S.edits){if(!seen.has(id)&&!S.deleted.includes(id))out.push(S.edits[id])}
   return out;
 };
-let ITEMS=null,ADMIN=false;
+let ITEMS=null,ADMIN=false,MEMBRE=false;
 const ME=(()=>{let t='';try{t=localStorage.getItem('ba-me')||''}catch(e){}
   if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('ba-me',t)}catch(e){}}return t})();
+const invitCode=()=>{try{return localStorage.getItem('ba-invit')||''}catch(e){return ''}};
+{const m=location.hash.match(/#invit=([^&]+)/);if(m){try{localStorage.setItem('ba-invit',decodeURIComponent(m[1]))}catch(e){}history.replaceState(null,'',location.pathname)}}
 const adminCode=()=>{try{return localStorage.getItem('ba-admin')||''}catch(e){return ''}};
 if(ONLINE){const _all=all;all=()=>ITEMS||[]}
 const isMine=a=>ONLINE?!!a.mine:!!S.edits[a.id];
 const canEdit=a=>!ONLINE||!!a.mine||ADMIN;
 async function api(action,data){
-  const r=await fetch(API,{method:'POST',body:JSON.stringify({action,me:ME,admin:adminCode(),...data})});
-  const j=await r.json();if(!j.ok)throw new Error(j.err||'Erreur du serveur');return j;
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({action,me:ME,admin:adminCode(),invit:invitCode(),...data})});
+  const j=await r.json();if(!j.ok){if(j.code==='invit'){MEMBRE=false;setMembre()}throw new Error(j.err||'Erreur du serveur')}return j;
 }
 async function loadRemote(quiet){
   if(!ONLINE)return;
   try{
-    const r=await fetch(API+'?action=list&me='+encodeURIComponent(ME)+'&admin='+encodeURIComponent(adminCode()));
+    const r=await fetch(API+'?action=list&me='+encodeURIComponent(ME)+'&admin='+encodeURIComponent(adminCode())+'&invit='+encodeURIComponent(invitCode()));
     const j=await r.json();if(!j.ok)throw new Error(j.err);
-    ITEMS=j.items;ADMIN=!!j.admin;
+    ITEMS=j.items;ADMIN=!!j.admin;MEMBRE=!!j.membre;setMembre();
     try{localStorage.setItem('ba-cache',JSON.stringify(ITEMS))}catch(e){}
   }catch(e){
     if(!ITEMS){try{ITEMS=JSON.parse(localStorage.getItem('ba-cache')||'null')}catch(_){}}
@@ -238,7 +242,26 @@ async function loadRemote(quiet){
   return true;
 }
 /* envoie dans la liste commune les fiches créées avant la v2 sur cet appareil */
+function setMembre(){document.body.classList.toggle('membre',!ONLINE||MEMBRE);try{localStorage.setItem('ba-membre',MEMBRE?'1':'')}catch(e){}}
+/* demande le code d'invitation, puis lance next() si le code est bon */
+async function askInvite(next){
+  const c=prompt("Pour ajouter des fiches, entrez le code d'invitation\n(demandez-le à Philippe) :");if(!c)return;
+  try{localStorage.setItem('ba-invit',c.trim())}catch(e){}
+  const ok=await loadRemote(true);
+  if(!ok){toast('Pas de connexion : réessayez plus tard');return}
+  if(MEMBRE){toast('Bienvenue ! Vous pouvez maintenant ajouter des fiches');refreshPar();render();next&&next()}
+  else{try{localStorage.removeItem('ba-invit')}catch(e){}toast("Code d'invitation incorrect")}
+}
+async function invite(){
+  let c=invitCode();
+  if(!c){c=prompt("Code d'invitation à envoyer :");if(!c)return;try{localStorage.setItem('ba-invit',c.trim())}catch(e){}}
+  const url=location.origin+location.pathname+'#invit='+encodeURIComponent(c.trim());
+  const txt="Je t'invite sur « Bonnes adresses », notre carte des restaurants et hôtels conseillés. Ouvre ce lien pour pouvoir consulter et ajouter des adresses :";
+  if(navigator.share){try{await navigator.share({title:'Bonnes adresses',text:txt,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(txt+'\n'+url);toast('Invitation copiée : collez-la dans un SMS ou un mail')}catch(e){prompt('Copiez ce lien :',url)}
+}
 async function migrate(){
+  if(!MEMBRE)return;
   const mine=Object.values(S.edits).filter(a=>String(a.id).startsWith('u'));
   if(!mine.length){if(Object.keys(S.edits).length||S.deleted.length){S={edits:{},deleted:[]};persist()}return}
   let n=0;
@@ -380,7 +403,7 @@ window.openForm=function(id){
   if(a)setPos(a.lat,a.lon,'actuel');
   dlg.showModal();
 };
-$('#btnAdd').onclick=()=>openForm();
+$('#btnAdd').onclick=()=>{if(ONLINE&&!MEMBRE)askInvite(()=>openForm());else openForm()};
 $('#save').onclick=async()=>{
   const nom=$('#fNom').value.trim(),ville=$('#fVille').value.trim();
   if(!nom||!ville){toast('Le nom et la ville sont obligatoires');return}
@@ -461,6 +484,7 @@ function checkHash(){
   history.replaceState(null,'',location.pathname);
 }
 $('#impOk').onclick=async()=>{if(!imported)return;
+  if(ONLINE&&!MEMBRE){$('#dlgImp').close();const keep=imported;askInvite(()=>{imported=keep;$('#impOk').onclick()});return}
   const dup=all().find(a=>norm(a.nom)===norm(imported.nom)&&map.distance([a.lat,a.lon],[+imported.lat,+imported.lon])<200);
   if(dup){$('#dlgImp').close();select(dup.id,true);toast('Cette adresse est déjà dans la liste');return}
   let id;
@@ -479,6 +503,8 @@ const today=()=>new Date().toISOString().slice(0,10);
 $('#menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#menu').classList.remove('open');
   const act=b.dataset.a;
   if(act==='install')install();
+  if(act==='invcode')askInvite();
+  if(act==='invite')invite();
   if(act==='refresh')loadRemote().then(ok=>{refreshPar();render();if(ok)toast('Liste à jour')});
   if(act==='admin'){
     if(ADMIN){if(confirm('Quitter le mode administrateur sur cet appareil ?')){try{localStorage.removeItem('ba-admin')}catch(e){}ADMIN=false;render();toast('Mode administrateur désactivé')}return}
@@ -525,7 +551,8 @@ function setHH(){document.documentElement.style.setProperty('--hh',document.quer
 addEventListener('resize',setHH);setHH();
 if(ONLINE){
   document.body.classList.add('online');
-  try{ITEMS=JSON.parse(localStorage.getItem('ba-cache')||'null')}catch(e){}
+  try{ITEMS=JSON.parse(localStorage.getItem('ba-cache')||'null');MEMBRE=!!localStorage.getItem('ba-membre')}catch(e){}
+  setMembre();
   if(ITEMS){refreshPar();render(true)}
   loadRemote().then(async ok=>{refreshPar();render(!ITEMS_SHOWN);ITEMS_SHOWN=true;if(ok)await migrate();checkHash()});
   var ITEMS_SHOWN=!!ITEMS;
