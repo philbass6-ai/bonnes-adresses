@@ -73,6 +73,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .sug div{padding:7px 10px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13.5px}
 .sug div:last-child{border-bottom:none}
 .sug div:hover{background:var(--bg)}
+.sug small{display:block;color:var(--mute);font-size:12px}
+.sug .src{font-size:11px;color:var(--mute);padding:4px 10px;cursor:default;background:var(--bg)}
 .ok{color:#1d8a4a;font-size:13px}
 .err{color:var(--acc2);font-size:13px}
 #banner{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:1000;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:99px;display:none;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:14px}
@@ -118,7 +120,7 @@ body.online .local-only,body:not(.online) .online-only,body.membre .non-membre,b
     <button data-a="invcode" class="online-only non-membre">🎟 Entrer le code d'invitation</button>
     <button data-a="invite" class="online-only membre-only">📨 Inviter un ami</button>
     <button data-a="admin" class="online-only">🔑 Mode administrateur</button>
-    <div class="ver">Bonnes adresses – v2.4</div>
+    <div class="ver">Bonnes adresses – v2.5</div>
   </div>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
 </header>
@@ -149,7 +151,8 @@ body.online .local-only,body:not(.online) .online-only,body.membre .non-membre,b
         <button type="button" data-c="RESTAURANT">🍽 Restaurant</button>
         <button type="button" data-c="HOTEL">🛏 Hôtel</button>
       </div>
-      <label class="full">Nom *<input id="fNom" autocomplete="off"></label>
+      <label class="full">Nom * <span style="font-size:11.5px">— tapez le nom : l'appli propose les établissements connus</span><input id="fNom" autocomplete="off" placeholder="ex : Chez Micheline"></label>
+      <div class="full sug" id="sugNom" hidden></div>
       <label>Ville *<input id="fVille" autocomplete="off"></label>
       <label>Téléphone<input id="fTel" type="tel" autocomplete="off"></label>
       <label class="full">Spécialité / type<input id="fSpec" autocomplete="off" placeholder="ex : cuisine savoyarde, hôtel 3 étoiles…"></label>
@@ -188,7 +191,7 @@ body.online .local-only,body:not(.online) .online-only,body.membre .non-membre,b
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const VERSION='2.4';
+const VERSION='2.5';
 // Adresse du programme Google Sheets (liste commune). Vide = chaque appareil garde sa propre liste.
 const API='https://script.google.com/macros/s/AKfycbx6agfLMbIy6GMCNlG3CMu-TeOZWmPJ69aHbmTGc_DfgVtH_Gti4-xUv4Bq1AGSavyg/exec';
 const ONLINE=!!API;
@@ -310,6 +313,7 @@ function popupHtml(a){
    ${tel?`<a href="tel:${tel.replace(/\s/g,'')}">📞 Appeler</a>`:''}
    <a href="https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lon}" target="_blank" rel="noopener">🧭 Itinéraire</a>
    <a href="https://waze.com/ul?ll=${a.lat},${a.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a>
+   <a href="https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${encodeURIComponent(a.nom)}&ou=${encodeURIComponent(titre(a.ville))}" target="_blank" rel="noopener">PagesJaunes</a>
    <button onclick="shareFiche('${a.id}')">↗ Partager</button>
    ${canEdit(a)?`<button onclick="openForm('${a.id}')">✎ Modifier</button>
    <button class="del" onclick="delFiche('${a.id}')">🗑 Supprimer</button>`:''}
@@ -397,7 +401,7 @@ window.openForm=function(id){
   setCat(a?a.cat:(F.c==='HOTEL'?'HOTEL':'RESTAURANT'));
   $('#fNom').value=a?a.nom:'';$('#fVille').value=a?titre(a.ville):'';$('#fTel').value=a?fmtTel(a.tel):'';
   $('#fSpec').value=a?a.spec||'':'';$('#fPar').value=a?titre(a.par):'';$('#fNote').value=a?a.note||'':'';
-  $('#fAdr').value='';$('#fGps').value='';$('#sug').hidden=true;$('#posInfo').textContent='';
+  $('#fAdr').value='';$('#fGps').value='';$('#sug').hidden=true;$('#sugNom').hidden=true;$('#posInfo').textContent='';
   fAdrLabel=a?a.adr||'':'';
   fPos=null;if(pickMarker){pickMarker.remove();pickMarker=null}
   if(a)setPos(a.lat,a.lon,'actuel');
@@ -448,6 +452,66 @@ $('#fAdr').addEventListener('input',e=>{clearTimeout(adrT);const q=e.target.valu
 $('#sug').onclick=e=>{const d=e.target.closest('[data-i]');if(!d)return;const x=$('#sug')._f[+d.dataset.i];
   const [lo,la]=x.geometry.coordinates;setPos(la,lo,'adresse');fAdrLabel=x.properties.label;$('#sug').hidden=true;$('#fAdr').value=x.properties.label;
   if(!$('#fVille').value.trim()&&x.properties.city)$('#fVille').value=x.properties.city};
+
+/* ---------- recherche d'établissement par son nom (OpenStreetMap) ---------- */
+const CUISINE={italian:'Italien',pizza:'Pizzeria',french:'Cuisine française',regional:'Cuisine régionale',chinese:'Chinois',japanese:'Japonais',sushi:'Sushi',
+ indian:'Indien',thai:'Thaï',vietnamese:'Vietnamien',asian:'Asiatique',lebanese:'Libanais',moroccan:'Marocain',greek:'Grec',turkish:'Turc',kebab:'Kebab',
+ spanish:'Espagnol',mexican:'Mexicain',burger:'Burgers',seafood:'Poissons et fruits de mer',fish:'Poisson',steak_house:'Viande / grill',crepe:'Crêperie',
+ savoyard:'Cuisine savoyarde',international:'Cuisine internationale',korean:'Coréen',african:'Africain',american:'Américain',brasserie:'Brasserie',
+ coffee_shop:'Café',sandwich:'Sandwichs',vegetarian:'Végétarien',vegan:'Vegan',lyonnais:'Cuisine lyonnaise',syrian:'Syrien',armenian:'Arménien',portuguese:'Portugais'};
+const TYPES={restaurant:'Restaurant',fast_food:'Restauration rapide',cafe:'Café',bar:'Bar',pub:'Pub',biergarten:'Brasserie',hotel:'Hôtel',motel:'Motel',
+ guest_house:"Chambre d'hôtes",hostel:'Auberge',apartment:'Appartement',chalet:'Gîte'};
+let nomT=null,nomSeq=0;
+$('#fNom').addEventListener('input',e=>{
+  clearTimeout(nomT);const q=e.target.value.trim();const box=$('#sugNom');
+  if(editId||q.length<3){box.hidden=true;return}
+  nomT=setTimeout(async()=>{
+    const seq=++nomSeq;
+    const ville=$('#fVille').value.trim();
+    const c=fPos?{lat:fPos.lat,lng:fPos.lon}:(me||map.getCenter());
+    const tags=['amenity:restaurant','amenity:fast_food','amenity:cafe','amenity:bar','amenity:pub','amenity:biergarten',
+      'tourism:hotel','tourism:motel','tourism:guest_house','tourism:hostel','tourism:apartment','tourism:chalet'];
+    const url='https://photon.komoot.io/api/?limit=8&lang=fr&q='+encodeURIComponent(q+(ville?' '+ville:''))
+      +'&lat='+c.lat.toFixed(4)+'&lon='+c.lng.toFixed(4)+tags.map(x=>'&osm_tag='+x).join('');
+    try{
+      const j=await (await fetch(url)).json();if(seq!==nomSeq)return;
+      const f=(j.features||[]).filter(x=>x.properties&&x.properties.name&&(!x.properties.countrycode||['FR','BE','CH','LU','MC','ES','IT','DE','AD'].includes(x.properties.countrycode)));
+      box._f=f;
+      box.innerHTML=f.length?f.map((x,i)=>{const p=x.properties;const adr=[[p.housenumber,p.street].filter(Boolean).join(' '),[p.postcode,p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+        return `<div data-i="${i}">${p.osm_key==='tourism'?'🛏':'🍽'} <b>${esc(p.name)}</b> <span class="tag">${esc(TYPES[p.osm_value]||p.osm_value)}</span><small>${esc(adr||p.state||'')}</small></div>`}).join('')
+        +'<div class="src">Établissements trouvés dans OpenStreetMap — touchez le bon pour remplir la fiche</div>'
+        :'<div class="src">Aucun établissement connu à ce nom. Continuez la saisie, puis indiquez l\'emplacement plus bas.</div>';
+      box.hidden=false;
+    }catch(err){box.hidden=true}
+  },400);
+});
+$('#sugNom').onclick=async e=>{
+  const d=e.target.closest('[data-i]');if(!d)return;
+  const x=$('#sugNom')._f[+d.dataset.i];const p=x.properties;
+  $('#sugNom').hidden=true;
+  $('#fNom').value=p.name;
+  if(p.city)$('#fVille').value=p.city;
+  setCat(p.osm_key==='tourism'?'HOTEL':'RESTAURANT');
+  const [lo,la]=x.geometry.coordinates;
+  fAdrLabel=[[p.housenumber,p.street].filter(Boolean).join(' '),[p.postcode,p.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  $('#fAdr').value=fAdrLabel;
+  setPos(la,lo,'établissement trouvé');
+  map.setView([la,lo],16);
+  // compléments (téléphone, type de cuisine) depuis la fiche OpenStreetMap
+  try{
+    const type={N:'node',W:'way',R:'relation'}[p.osm_type]||'node';
+    const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(`[out:json][timeout:10];${type}(${p.osm_id});out tags;`));
+    const tg=((await r.json()).elements||[])[0]?.tags||{};
+    const tel=tg.phone||tg['contact:phone'];
+    if(tel&&!$('#fTel').value.trim())$('#fTel').value=fmtTel(String(tel).split(';')[0].replace(/^\+33\s*/,'0'));
+    if(!$('#fSpec').value.trim()){
+      const cu=(tg.cuisine||'').split(';').map(s=>s.trim()).filter(Boolean);
+      const sp=cu.length?cu.map(s=>CUISINE[s]||s.replace(/_/g,' ')).join(', '):(tg.stars?tg.stars+' étoiles':'');
+      if(sp)$('#fSpec').value=sp.charAt(0).toUpperCase()+sp.slice(1);
+    }
+    if(tel||tg.cuisine)toast('Fiche pré-remplie : vérifiez les informations');
+  }catch(err){}
+};
 
 /* ---------- supprimer ---------- */
 window.delFiche=async function(id){
